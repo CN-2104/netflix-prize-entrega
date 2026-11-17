@@ -1,60 +1,92 @@
-# Hipóteses
+# Hipóteses possíveis
 
-> Rascunho para aprovação da equipe. Depois de aprovado, só muda com registro do motivo (não ajustar a hipótese ao resultado).
+> **Nada aqui está decidido.** O projeto vai em duas fases: primeiro os algoritmos clássicos, depois os novos. A hipótese principal será escolhida desta lista (ou de outra que surgir) **antes de rodar no conjunto de teste**, para não ajustar a hipótese ao resultado.
 
-## Ideia central
+## Ordem do trabalho
 
-Todos os modelos recebem o mesmo histórico de avaliações, mas cada um **usa uma parte diferente** dele. As duas hipóteses separam duas explicações possíveis para um modelo novo ganhar: ele usa **mais informação** (H1) ou tem uma **arquitetura melhor** (H2).
+| Fase | Modelos | Hipóteses que já dá para testar |
+|---|---|---|
+| **1 · Clássicos** | popularidade, médias, item-KNN, SVD/ALS, EASE | A, B, C (e F só com clássicos) |
+| **2 · Novos** | NCF, SASRec (LightGCN opcional) | D, E, F completa, G |
 
-| Modelo | O que usa do histórico |
+## O que cada modelo usa do histórico
+
+Ajuda a ler as hipóteses: cada modelo aproveita uma parte diferente da mesma informação.
+
+| Modelo | O que usa |
 |---|---|
 | Popularidade | quantas vezes cada filme foi avaliado |
 | item-KNN, EASE | quais filmes aparecem juntos nos históricos |
-| SVD/ALS | a matriz usuário × filme, resumida em vetores; nota = produto escalar |
+| SVD/ALS | a matriz usuário × filme resumida em vetores; nota = produto escalar |
 | NCF | a mesma matriz; troca o produto escalar por uma rede neural (MLP) |
 | SASRec | a **ordem** dos últimos filmes avaliados |
 
-## H1 — a ordem ajuda: SASRec supera os clássicos
+---
 
-**Enunciado.** O SASRec tem NDCG@10 maior que o **melhor** modelo clássico (item-KNN, SVD/ALS ou EASE).
+## Fase 1: só com os clássicos
 
-**Por que esperamos isso.** Os clássicos tratam o histórico como um conjunto sem ordem. O SASRec lê a sequência e pode aprender que, depois de *O Senhor dos Anéis 2*, vem o 3. Se o próximo filme depende dos últimos, só ele aproveita esse sinal.
+### A · Prever a nota bem ≠ recomendar bem
 
-**Como decidir.** Para cada usuário de teste, d(u) = NDCG@10(SASRec) − NDCG@10(melhor clássico). Bootstrap sobre usuários dá a média de d com IC de 95%.
-- Confirmada: IC inteiro acima de 0.
-- Refutada: IC inteiro abaixo de 0.
-- Inconclusiva: IC contém 0. Isso **não** prova que são iguais.
+**Enunciado.** O melhor modelo em RMSE (o critério do Netflix Prize) não é o melhor em NDCG@10 (recomendação top-10).
 
-**Trade-offs e riscos.**
-- Custo: um treino do SASRec leva 30–40 min em GPU T4 (estimativa); os clássicos levam minutos em CPU. Ganhar pouco pode não compensar.
-- As datas são só por **dia**: avaliações do mesmo dia não têm ordem conhecida. Desempatamos de forma fixa e registramos isso como limitação.
-- Em 2005, muitos usuários avaliavam vários filmes de uma vez (comum também no MovieLens; Fan et al., 2023). A "ordem" pode refletir sessões de avaliação, não o que a pessoa assistiu. Isso pode favorecer ou atrapalhar o SASRec.
-- Comparação justa: o melhor clássico precisa ser ajustado com o mesmo cuidado do SASRec. Se não, a vantagem é artefato (Ferrari Dacrema et al., 2019).
+- **Por quê:** RMSE mede o erro em filmes que o usuário **já escolheu** avaliar; o top-10 precisa ordenar **todos** os filmes. Cremonesi et al. (2010), usando o próprio Netflix, viram que algoritmos otimizados para RMSE não eram os melhores no top-N, e que um SVD simples (PureSVD) ia melhor nessa tarefa.
+- **Teste:** ranking dos modelos por RMSE vs. por NDCG@10, no mesmo split.
+- **Trade-offs:** barata (só clássicos) e com boa história ("o prêmio otimizava a métrica errada?"). Risco: alguns modelos (popularidade, EASE) não preveem nota; a comparação de RMSE fica só entre médias, KNN e SVD.
 
-## H2 — a rede neural sozinha não ajuda: NCF não supera a fatoração de matrizes
+### B · Clássicos simples bem ajustados são difíceis de bater
 
-**Enunciado.** O NCF **não** tem NDCG@10 maior que um SVD/ALS bem ajustado.
+**Enunciado.** EASE (um modelo linear com fórmula fechada) fica entre os melhores em NDCG@10, perto ou acima do SVD/ALS.
 
-**Por que esperamos isso.** NCF e fatoração veem exatamente a mesma informação. A única diferença é combinar os vetores com uma MLP em vez do produto escalar. Rendle et al. (2020) mostraram que uma MLP tem dificuldade até para aprender um produto escalar, e que a fatoração bem ajustada venceu o NCF nos próprios dados do artigo original.
+- **Por quê:** Steck (2019) mostrou isso no próprio Netflix; Ferrari Dacrema et al. (2019) acharam o mesmo padrão em vários artigos.
+- **Trade-offs:** barata e serve de linha de base forte para a fase 2. Risco: é quase replicação; o interesse está em confirmar com nossa divisão por tempo.
 
-**Como decidir.** Antes de rodar, fixamos uma **margem prática** de ±0,005 em NDCG@10 (valor proposto, a confirmar no piloto).
-- Confirmada: IC de d(u) = NDCG(NCF) − NDCG(MF) inteiro abaixo de +0,005.
-- Refutada: IC inteiro acima de +0,005.
+### C · Viés de popularidade
 
-**Trade-offs e riscos.**
-- Se H2 for confirmada, o resultado é "negativo" (o modelo novo não ganha), mas é útil e bem fundamentado. A nota é pela análise, não pelo vencedor.
-- O NCF tem mais hiperparâmetros (camadas, negativos por positivo, taxa de aprendizado). Precisamos de um **orçamento de ajuste igual** para os dois, por exemplo o mesmo número de configurações testadas.
-- Treinar o NCF em CPU leva horas; precisa de GPU (cerca de 20 min por treino em T4, estimativa).
+**Enunciado.** Os modelos clássicos recomendam filmes bem mais populares que a média da base, e um re-ranking reduz esse viés perdendo pouco NDCG.
 
-## Análise por tamanho do histórico (cold start)
+- **Teste:** popularidade média das recomendações vs. da base; cobertura do catálogo; curva NDCG × cobertura com o re-ranking.
+- **Trade-offs:** atende à etapa 7 do enunciado (melhoria) e aos desafios de desbalanceamento. Risco: "perder pouco" precisa de um limite definido antes (ex.: até 5% de NDCG).
 
-A média geral pode esconder o resultado. Repetimos as duas comparações em três grupos de usuários, por número de avaliações no treino: **poucas (até 20)**, **médias (21–100)** e **muitas (mais de 100)**. Os cortes são propostos e podem mudar depois da análise exploratória, mas antes de olhar o teste.
+---
 
-Expectativa: com poucas avaliações não há sequência para aprender, então a vantagem do SASRec diminui ou some. Se isso acontecer, nenhum modelo é melhor em todos os casos, e é isso que a média geral esconderia.
+## Fase 2: com os modelos novos
 
-## O que fica fixo (para a comparação ser justa)
+### D · A ordem ajuda (SASRec × clássicos)
 
-- Mesma divisão treino/validação/teste para todos os modelos, por tempo dentro de cada usuário.
-- Ranking sobre **todos** os filmes, sem amostrar negativos (Krichene; Rendle, 2020).
-- Ajuste de hiperparâmetros só na validação. O teste é usado **uma vez**, no fim.
-- Sementes fixas e configuração de cada rodada registradas.
+**Enunciado.** O SASRec tem NDCG@10 maior que o **melhor** clássico.
+
+- **Por quê:** só ele lê o histórico como sequência. Se o próximo filme depende dos últimos (continuações, fases), só ele aproveita.
+- **Teste:** por usuário, d(u) = NDCG(SASRec) − NDCG(melhor clássico); IC de 95% por bootstrap acima de 0.
+- **Trade-offs:** ~30–40 min por treino em T4 (estimativa) contra minutos em CPU. Datas só por dia: a ordem dentro do mesmo dia é desconhecida. Em 2005 muitos avaliavam vários filmes de uma vez, então a "ordem" pode ser da sessão de avaliação, não do que foi assistido.
+
+### E · A rede neural sozinha não ajuda (NCF × SVD/ALS)
+
+**Enunciado.** O NCF **não** supera um SVD/ALS bem ajustado.
+
+- **Por quê:** os dois veem a mesma informação; só muda o produto escalar por uma MLP. Rendle et al. (2020) mostraram que a MLP tem dificuldade até para aprender um produto escalar.
+- **Teste:** margem prática fixada antes (ex.: ±0,005 de NDCG); IC de NCF − SVD inteiro abaixo de +0,005.
+- **Trade-offs:** resultado "negativo", mas bem fundamentado. Exige o mesmo orçamento de ajuste para os dois. NCF precisa de GPU (~20 min por treino em T4, estimativa).
+
+### F · Usuários com pouco histórico (cold start)
+
+**Enunciado.** A vantagem dos modelos mais complexos diminui (ou some) para usuários com poucas avaliações.
+
+- **Teste:** repetir as comparações em três grupos por número de avaliações no treino: até 20, 21–100, mais de 100 (cortes a confirmar na análise exploratória).
+- **Trade-offs:** vale para qualquer outra hipótese, quase sem custo extra. Na fase 1 já dá para fazer entre clássicos (ex.: item-KNN × SVD × EASE por grupo).
+
+### G · Mudança no tempo
+
+**Enunciado.** Modelos treinados até uma data pioram em períodos mais distantes do treino, e o efeito é diferente entre modelos.
+
+- **Por quê:** Koren (2009) mostrou mudanças nas notas ao longo do tempo no próprio Netflix (conferir o detalhe antes de citar).
+- **Trade-offs:** exige divisão global por data, diferente da divisão por usuário; mais trabalho. Boa como extensão se sobrar tempo.
+
+---
+
+## Regras para qualquer hipótese escolhida
+
+- Mesma divisão treino/validação/teste para todos os modelos.
+- Ranking sobre **todos** os 17.770 filmes, sem amostrar negativos (Krichene; Rendle, 2020).
+- Ajuste de hiperparâmetros só na validação; teste usado **uma vez**, no fim.
+- "Não encontramos diferença" não é "são iguais": se a hipótese for de igualdade, fixar a margem antes.
+- Sementes e configurações de cada rodada registradas.

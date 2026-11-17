@@ -16,6 +16,8 @@ Lista de trabalho. Conferir cada uma (autores, ano, veículo) antes de citar no 
 - PETROV, A.; MACDONALD, C. gSASRec: reducing overconfidence in sequential recommendation trained with negative sampling. RecSys, 2023. arXiv:2308.07192.
 
 ## Avaliação e críticas
+- CREMONESI, P.; KOREN, Y.; TURRIN, R. Performance of recommender algorithms on top-N recommendation tasks. RecSys, 2010. *(RMSE × top-N no Netflix; hipótese A)*
+- KOREN, Y. Collaborative filtering with temporal dynamics. KDD, 2009. *(mudanças no tempo no Netflix; hipótese G)*
 - RENDLE, S. et al. Neural collaborative filtering vs. matrix factorization revisited. RecSys, 2020. arXiv:2005.09683. *(base de H2)*
 - FERRARI DACREMA, M.; CREMONESI, P.; JANNACH, D. Are we really making much progress? RecSys, 2019. arXiv:1907.06902.
 - KRICHENE, W.; RENDLE, S. On sampled metrics for item recommendation. KDD, 2020. *(não amostrar negativos na avaliação)*
