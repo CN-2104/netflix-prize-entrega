@@ -13,6 +13,14 @@ from .baselines import MediaFilme, MediaGlobal, Popularidade, Vieses
 from .ease import EASE
 from .fatoracao import ALSExplicito, IALS, PureSVD
 from .knn import ItemKNN
+from .persistencia import (
+    caminho_modelo,
+    carregar_modelo,
+    listar_modelos,
+    modelo_de_config,
+    pasta_modelos,
+    salvar_modelo,
+)
 
 __all__ = [
     "Modelo",
@@ -25,4 +33,10 @@ __all__ = [
     "ALSExplicito",
     "IALS",
     "EASE",
+    "salvar_modelo",
+    "carregar_modelo",
+    "modelo_de_config",
+    "pasta_modelos",
+    "caminho_modelo",
+    "listar_modelos",
 ]

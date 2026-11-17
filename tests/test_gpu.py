@@ -54,6 +54,20 @@ class TorchTests(unittest.TestCase):
                 np.testing.assert_allclose(accelerated.pontuar_gpu(users).cpu().numpy(), expected, atol=1e-5)
                 limpar_cache()
 
+    def test_cache_ao_alternar_backend_no_mesmo_treino(self):
+        tr = treino_toy()
+        for ctor in [lambda: M.EASE(reg=7), lambda: M.ItemKNN(k=5, encolhimento=2)]:
+            with self.subTest(model=type(ctor()).__name__):
+                limpar_cache()
+                with patch.dict(os.environ, {'NETFLIX_GPU': '0'}):
+                    expected = ctor().ajustar(tr, 5, 6).pontuar(np.arange(5))
+                # A mesma instância de treino deve funcionar nas duas direções sem limpar o cache.
+                accelerated = ctor().ajustar(tr, 5, 6)
+                np.testing.assert_allclose(accelerated.pontuar_gpu(np.arange(5)).cpu().numpy(), expected, atol=1e-5)
+                with patch.dict(os.environ, {'NETFLIX_GPU': '0'}):
+                    actual = ctor().ajustar(tr, 5, 6).pontuar(np.arange(5))
+                np.testing.assert_allclose(actual, expected, atol=1e-5)
+
     def test_svd_contra_solucao_densa(self):
         R = matriz_binaria(treino_toy(), 5, 6)
         V, S = gpu.svd_aleatorizada(R, 2, sobra=3, n_iter=5)

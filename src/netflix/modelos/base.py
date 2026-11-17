@@ -45,6 +45,19 @@ class Modelo:
         p = ", ".join(f"{k}={v}" for k, v in self.parametros().items())
         return f"{type(self).__name__}({p})"
 
+    def salvar(self, caminho, **meta):
+        """Salva os parâmetros aprendidos do modelo em um arquivo ``.npz``."""
+        from .persistencia import salvar_modelo
+
+        return salvar_modelo(self, caminho, **meta)
+
+    @classmethod
+    def carregar(cls, caminho, treino=None, usar_gpu: bool = True):
+        """Carrega um modelo salvo por ``salvar``."""
+        from .persistencia import carregar_modelo
+
+        return carregar_modelo(caminho, treino=treino, usar_gpu=usar_gpu)
+
 
 def matriz_binaria(treino: pd.DataFrame, n_usuarios: int, n_itens: int) -> sp.csr_matrix:
     """Usuário × filme com 1 onde houve avaliação (float32)."""
@@ -76,7 +89,8 @@ def gram_do_treino(treino: pd.DataFrame, n_usuarios: int, n_itens: int) -> tuple
     vários modelos ou configurações no mesmo treino calcula G uma vez só. Com GPU, G é um tensor
     do PyTorch no dispositivo (calculado em segundos). Quem modifica G deve copiá-la.
     """
-    chave = (id(treino), len(treino), n_usuarios, n_itens)
+    dispositivo = str(gpu.dispositivo()) if gpu.ativo() else "numpy"
+    chave = (id(treino), len(treino), n_usuarios, n_itens, dispositivo)
     guardado = _CACHE_GRAM.get(chave)
     if guardado is None or guardado[0] is not treino:   # mesmo id de um DataFrame já apagado não vale
         _CACHE_GRAM.clear()                      # guarda só um treino por vez (G é grande)
