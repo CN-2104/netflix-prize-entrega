@@ -8,6 +8,34 @@ bash scripts/baixar_dados.sh
 
 O script baixa `nf_prize_dataset.tar.gz` do [Internet Archive](https://archive.org/details/nf_prize_dataset.tar), confere o MD5 do pacote e o de cada arquivo (valores publicados no README original), e extrai tudo em `data/raw/`. Leva cerca de 1 minuto depois do download. Ocupa ~2,1 GB.
 
+### Alternativa: Kaggle
+
+O mesmo conjunto está no Kaggle em [`netflix-inc/netflix-prize-data`](https://www.kaggle.com/datasets/netflix-inc/netflix-prize-data) (~700 MB). O jeito mais simples é rodar o notebook [`notebooks/00_dados.ipynb`](../notebooks/00_dados.ipynb): ele baixa, confere e deixa `data/raw/` igual ao do script acima.
+
+A diferença está só no empacotamento. As avaliações vêm juntas em `combined_data_1.txt` … `combined_data_4.txt`, e não em 17.770 arquivos. Os títulos vêm como `movie_titles.csv`. `movie_titles`, `probe` e `qualifying` têm o mesmo MD5 dos originais (conferido em 16/11/2026). O notebook corta os `combined_data` em `training_set/mv_*.txt`.
+
+O Kaggle pode pedir login. Para isso, crie um token em *kaggle.com → Settings → API → Create New Token* e use `kagglehub.login()`, as variáveis `KAGGLE_USERNAME`/`KAGGLE_KEY` (no Colab, em *Secrets*) ou o arquivo `~/.kaggle/kaggle.json`.
+
+Formas de baixar (depois, rode o notebook com `ZIP_LOCAL` apontando para o zip):
+
+```python
+# kagglehub (pip install kagglehub): devolve a pasta já descompactada
+import kagglehub
+path = kagglehub.dataset_download("netflix-inc/netflix-prize-data")
+print("Path to dataset files:", path)
+```
+
+```bash
+# Kaggle CLI (pip install kaggle)
+kaggle datasets download netflix-inc/netflix-prize-data -p data/
+
+# cURL (a API exige usuário e chave)
+curl -L -u "$KAGGLE_USERNAME:$KAGGLE_KEY" -o data/netflix-prize-data.zip \
+  https://www.kaggle.com/api/v1/datasets/download/netflix-inc/netflix-prize-data
+```
+
+O Kaggle também oferece [Croissant](https://mlcommons.org/croissant/) (`mlcroissant`) e um servidor MCP (`https://www.kaggle.com/mcp`). Nenhum dos dois serve aqui: o Croissant carrega os registros direto num DataFrame, o que não cabe na memória com 100 milhões de linhas, e o MCP só dispara o mesmo download.
+
 ## Conteúdo (conferido em 16/11/2026)
 
 | Arquivo | Formato | Tamanho |
