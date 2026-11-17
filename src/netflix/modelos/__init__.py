@@ -10,5 +10,19 @@ Guias de cada algoritmo em docs/guias/.
 """
 from .base import Modelo
 from .baselines import MediaFilme, MediaGlobal, Popularidade, Vieses
+from .ease import EASE
+from .fatoracao import ALSExplicito, IALS, PureSVD
+from .knn import ItemKNN
 
-__all__ = ["Modelo", "MediaGlobal", "MediaFilme", "Vieses", "Popularidade"]
+__all__ = [
+    "Modelo",
+    "MediaGlobal",
+    "MediaFilme",
+    "Vieses",
+    "Popularidade",
+    "ItemKNN",
+    "PureSVD",
+    "ALSExplicito",
+    "IALS",
+    "EASE",
+]

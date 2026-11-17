@@ -16,6 +16,7 @@ import numpy as np
 import pandas as pd
 import scipy.sparse as sp
 
+from . import gpu
 
 
 # ---------------------------------------------------------------------------
@@ -110,12 +111,23 @@ def avaliar_ranking(modelo, treino: pd.DataFrame, teste: pd.DataFrame, n_usuario
     idcg_acumulado = np.cumsum(descontos)
     ndcg, recall, precision, n_rel, recomendados = [], [], [], [], []
 
+    usar_gpu = gpu.ativo()
+    if usar_gpu:
+        lote = max(lote, 4096)                              # na GPU, lotes maiores rendem mais
     for ini in range(0, len(usuarios), lote):
         lote_u = usuarios[ini:ini + lote]
-        pontos = np.array(modelo.pontuar(lote_u), dtype=np.float32, copy=True)
-        assert pontos.shape == (len(lote_u), n_itens), f"pontuar devolveu {pontos.shape}"
-        pontos[vistos[lote_u].nonzero()] = -np.inf
-        top = _top_k(pontos, k)
+        if usar_gpu:
+            pontos = modelo.pontuar_gpu(lote_u).float().clone()   # cópia: o -inf não altera o modelo
+            assert tuple(pontos.shape) == (len(lote_u), n_itens), f"pontuar_gpu devolveu {tuple(pontos.shape)}"
+            gpu.mascarar_vistos(pontos, vistos[lote_u])
+            top = gpu.top_k(pontos, k)
+            del pontos
+        else:
+            pontos = np.array(modelo.pontuar(lote_u), dtype=np.float32, copy=True)   # cópia: o -inf não altera o modelo
+            assert pontos.shape == (len(lote_u), n_itens), f"pontuar devolveu {pontos.shape}"
+            v = vistos[lote_u]
+            pontos[v.nonzero()] = -np.inf                   # tira o que já foi visto no treino
+            top = _top_k(pontos, k)
 
         r = rel[lote_u].toarray()
         acerto = r[np.arange(len(lote_u))[:, None], top]

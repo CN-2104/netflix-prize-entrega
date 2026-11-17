@@ -16,3 +16,6 @@ checkpoints/
 
 # Sistema
 .DS_Store
+
+# Execuções na amostra (as do completo podem ser versionadas)
+notebooks/executados/amostra/
