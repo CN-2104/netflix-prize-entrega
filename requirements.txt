@@ -1,0 +1,15 @@
+# Fase 1 (clássicos). Python 3.11+.
+# Local: python -m venv .venv && .venv/bin/pip install -r requirements.txt
+# Colab: !pip install -q -r requirements.txt  (numpy, pandas, scipy, sklearn e matplotlib já vêm instalados)
+numpy>=2.0
+pandas>=2.2
+pyarrow>=15
+scipy>=1.13
+scikit-learn>=1.5
+matplotlib>=3.8
+implicit>=0.7.2
+ranx>=0.3.20
+jupyter
+kagglehub
+psutil
+nbclient
