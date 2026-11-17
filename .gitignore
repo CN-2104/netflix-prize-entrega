@@ -1,0 +1,18 @@
+# Dados (licença do Netflix Prize proíbe redistribuição: cada um baixa com scripts/baixar_dados.sh)
+data/*
+!data/README.md
+
+# Python / Jupyter
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+.venv/
+venv/
+
+# Resultados pesados e checkpoints de modelos
+checkpoints/
+*.pt
+*.npz
+
+# Sistema
+.DS_Store
