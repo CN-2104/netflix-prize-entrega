@@ -1,11 +1,8 @@
 # Checkpoints dos modelos (conjunto completo)
 
-Os modelos treinados no conjunto **completo** ficam num **dataset privado do Kaggle**, e não no Git, por dois motivos:
+Os modelos treinados no conjunto **completo** ficam num **dataset público do Kaggle**, e não no Git, porque vários arquivos passam do limite de 100 MB do GitHub. Os modelos são baseados no dataset do Netflix Prize.
 
-- a licença do Netflix Prize proíbe redistribuir os dados, e os pesos são derivados direto das avaliações;
-- vários arquivos passam do limite de 100 MB do GitHub.
-
-Dataset: [`cn2104/netflix-completo-modelos`](https://www.kaggle.com/datasets/cn2104/netflix-completo-modelos) (privado; peça acesso ao dono da conta).
+Dataset: [`cn2104/netflix-completo-modelos`](https://www.kaggle.com/datasets/cn2104/netflix-completo-modelos).
 
 ## Conteúdo
 
@@ -39,7 +36,7 @@ M.listar_modelos("completo", "treino")
 
 ## Como baixar
 
-É preciso ter a CLI ou o `kagglehub` autenticados com uma conta que tenha acesso ao dataset. Para isso, use um token em `~/.kaggle/` ou as variáveis `KAGGLE_USERNAME` e `KAGGLE_KEY`.
+A CLI do Kaggle precisa de um token de qualquer conta em `~/.kaggle/` (ou das variáveis `KAGGLE_USERNAME` e `KAGGLE_KEY`). O `kagglehub` baixa datasets públicos sem login.
 
 ```bash
 # pela CLI, a partir da raiz do repositório
