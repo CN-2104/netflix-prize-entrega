@@ -92,7 +92,7 @@ def carregar_divisao(conjunto: str = "amostra") -> Divisao:
     """Carrega a divisão salva por ``dividir``."""
     pasta = dados.pasta(conjunto) / "divisao"
     if not (pasta / "treino.parquet").exists():
-        raise FileNotFoundError(f"Divisão não encontrada em {pasta}. Rode o notebook 03 (dividir) antes.")
+        raise FileNotFoundError(f"Divisão não encontrada em {pasta}. Rode o notebook 1 (dados_preparacao_e_divisao.ipynb) antes.")
     n_usuarios, n_itens = dados.dimensoes(conjunto)
     return Divisao(*(pd.read_parquet(pasta / f"{nome}.parquet") for nome in ("treino", "validacao", "teste")),
                    n_usuarios=n_usuarios, n_itens=n_itens)
