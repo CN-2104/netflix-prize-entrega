@@ -6,7 +6,7 @@ Dataset: [`cn2104/netflix-completo-modelos`](https://www.kaggle.com/datasets/cn2
 
 ## Conteúdo
 
-Os arquivos foram gerados pelo mesmo código do [`06_treino_modelos`](../notebooks/06_treino_modelos.ipynb), com as configurações escolhidas em `05_melhores_configs.json` do completo. O treino rodou no Kaggle com 2× T4, uma base de treino em cada GPU.
+Os arquivos foram gerados pelo código de `src/netflix/modelos/`, com as configurações escolhidas na validação do completo. O treino rodou no Kaggle com 2× T4, uma base de treino em cada GPU.
 
 | Pasta | Base de treino | Uso |
 | --- | --- | --- |
@@ -59,6 +59,4 @@ data/processed/completo/modelos/
 └── treino_final/  ItemKNN.npz, EASE.npz, ...
 ```
 
-Com os arquivos no lugar, os notebooks de inferência carregam os modelos sem treinar de novo. Isso vale para o `07_inferencia_e_teste` e para a seção de inferência do item-KNN, com `CONJUNTO = "completo"`. Para recriar os arquivos, rode o `06_treino_modelos` com o mesmo `CONJUNTO` e a mesma `BASE_TREINO`.
-
-Os checkpoints da **amostra** são pequenos e não vão para o dataset. Eles são gerados em poucos minutos pelo próprio `06`.
+Com os arquivos no lugar, o relatório ([`notebooks/relatorio_final.ipynb`](../notebooks/relatorio_final.ipynb)) carrega os modelos sem treinar de novo. Ele também baixa sozinho, do dataset, cada arquivo de `treino/` que faltar.

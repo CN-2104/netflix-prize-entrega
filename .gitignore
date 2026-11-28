@@ -1,4 +1,4 @@
-# Dados (licença do Netflix Prize proíbe redistribuição: cada um baixa com scripts/baixar_dados.sh)
+# Dados (licença do Netflix Prize proíbe redistribuição: cada um baixa com o notebook de dados)
 data/*
 !data/README.md
 
@@ -16,6 +16,3 @@ checkpoints/
 
 # Sistema
 .DS_Store
-
-# Execuções na amostra (as do completo podem ser versionadas)
-notebooks/executados/amostra/
