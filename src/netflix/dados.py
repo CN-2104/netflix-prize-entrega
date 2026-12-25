@@ -97,29 +97,32 @@ def converter_treino(tamanho_bloco: int = 500, verbose: bool = True) -> dict:
     existe = np.zeros(MAX_USUARIO_ORIGINAL + 1, dtype=bool)
     resumo = {"avaliacoes": 0, "duplicatas": 0, "notas_invalidas": 0, "dia_min": 10**9, "dia_max": -1}
     escritor = None
-    for inicio in range(0, len(arquivos), tamanho_bloco):
-        bloco = _ler_bloco(arquivos[inicio:inicio + tamanho_bloco])
-        filme = bloco["filme"].to_numpy()
-        usuario = bloco["usuario_original"].to_numpy()
-        nota = bloco["nota"].to_numpy()
-        dia = bloco["dia"].to_numpy()
+    try:
+        for inicio in range(0, len(arquivos), tamanho_bloco):
+            bloco = _ler_bloco(arquivos[inicio:inicio + tamanho_bloco])
+            filme = bloco["filme"].to_numpy()
+            usuario = bloco["usuario_original"].to_numpy()
+            nota = bloco["nota"].to_numpy()
+            dia = bloco["dia"].to_numpy()
 
-        # duplicatas só podem ocorrer dentro do mesmo filme, e cada filme está inteiro no bloco
-        chave = filme.astype(np.int64) * (MAX_USUARIO_ORIGINAL + 1) + usuario
-        resumo["duplicatas"] += len(chave) - len(np.unique(chave))
-        resumo["notas_invalidas"] += int(((nota < 1) | (nota > 5)).sum())
-        resumo["dia_min"] = min(resumo["dia_min"], int(dia.min()))
-        resumo["dia_max"] = max(resumo["dia_max"], int(dia.max()))
-        resumo["avaliacoes"] += bloco.num_rows
-        existe[usuario] = True
+            # duplicatas só podem ocorrer dentro do mesmo filme, e cada filme está inteiro no bloco
+            chave = filme.astype(np.int64) * (MAX_USUARIO_ORIGINAL + 1) + usuario
+            resumo["duplicatas"] += len(chave) - len(np.unique(chave))
+            resumo["notas_invalidas"] += int(((nota < 1) | (nota > 5)).sum())
+            resumo["dia_min"] = min(resumo["dia_min"], int(dia.min()))
+            resumo["dia_max"] = max(resumo["dia_max"], int(dia.max()))
+            resumo["avaliacoes"] += bloco.num_rows
+            existe[usuario] = True
 
-        if escritor is None:
-            escritor = pq.ParquetWriter(temporario, bloco.schema)
-        escritor.write_table(bloco)
-        if verbose:
-            lidos = min(inicio + tamanho_bloco, len(arquivos))
-            print(f"  lidos {lidos:>6,} arquivos, {resumo['avaliacoes']:>12,} avaliações", end="\r")
-    escritor.close()
+            if escritor is None:
+                escritor = pq.ParquetWriter(temporario, bloco.schema)
+            escritor.write_table(bloco)
+            if verbose:
+                lidos = min(inicio + tamanho_bloco, len(arquivos))
+                print(f"  lidos {lidos:>6,} arquivos, {resumo['avaliacoes']:>12,} avaliações", end="\r")
+    finally:
+        if escritor is not None:
+            escritor.close()
 
     # índice contíguo: u = posição do ID original entre os IDs existentes (ordem crescente)
     mapa = np.full(MAX_USUARIO_ORIGINAL + 1, -1, dtype=np.int32)
@@ -128,20 +131,23 @@ def converter_treino(tamanho_bloco: int = 500, verbose: bool = True) -> dict:
     pq.write_table(pa.table({"u": np.arange(len(ids), dtype=np.int32), "usuario_original": ids}),
                    destino / "usuarios.parquet")
 
-    arquivo_tmp = pq.ParquetFile(temporario)
     escritor = None
-    for g in range(arquivo_tmp.num_row_groups):
-        t = arquivo_tmp.read_row_group(g)
-        final = pa.table({
-            "u": mapa[t["usuario_original"].to_numpy()],
-            "i": (t["filme"].to_numpy() - 1).astype(np.int16),
-            "nota": t["nota"],
-            "dia": t["dia"],
-        })
-        if escritor is None:
-            escritor = pq.ParquetWriter(destino / "avaliacoes.parquet", final.schema)
-        escritor.write_table(final)
-    escritor.close()
+    try:
+        with pq.ParquetFile(temporario) as arquivo_tmp:
+            for g in range(arquivo_tmp.num_row_groups):
+                t = arquivo_tmp.read_row_group(g)
+                final = pa.table({
+                    "u": mapa[t["usuario_original"].to_numpy()],
+                    "i": (t["filme"].to_numpy() - 1).astype(np.int16),
+                    "nota": t["nota"],
+                    "dia": t["dia"],
+                })
+                if escritor is None:
+                    escritor = pq.ParquetWriter(destino / "avaliacoes.parquet", final.schema)
+                escritor.write_table(final)
+    finally:
+        if escritor is not None:
+            escritor.close()
     temporario.unlink()
 
     resumo["usuarios"] = len(ids)
@@ -216,17 +222,17 @@ def preparar_completo(verbose: bool = True) -> dict:
 
     # procura os pares do probe no treino, por grupos de linhas do Parquet
     achados = []
-    arquivo = pq.ParquetFile(destino / "avaliacoes.parquet")
-    for g in range(arquivo.num_row_groups):
-        t = arquivo.read_row_group(g)
-        i = t["i"].to_numpy()
-        u = t["u"].to_numpy()
-        chave = i.astype(np.int64) * N_USUARIOS + u
-        marca = np.isin(chave, chave_probe)
-        if marca.any():
-            achados.append(pd.DataFrame({"u": u[marca], "i": i[marca],
-                                         "nota": t["nota"].to_numpy()[marca],
-                                         "dia": t["dia"].to_numpy()[marca]}))
+    with pq.ParquetFile(destino / "avaliacoes.parquet") as arquivo:
+        for g in range(arquivo.num_row_groups):
+            t = arquivo.read_row_group(g)
+            i = t["i"].to_numpy()
+            u = t["u"].to_numpy()
+            chave = i.astype(np.int64) * N_USUARIOS + u
+            marca = np.isin(chave, chave_probe)
+            if marca.any():
+                achados.append(pd.DataFrame({"u": u[marca], "i": i[marca],
+                                             "nota": t["nota"].to_numpy()[marca],
+                                             "dia": t["dia"].to_numpy()[marca]}))
     probe_final = pd.concat(achados, ignore_index=True)
     probe_final.to_parquet(destino / "probe.parquet", index=False)
 
@@ -277,10 +283,10 @@ def criar_amostra(n_usuarios: int = 10_000, n_filmes: int = 4_000, semente: int 
     escolhidos[rng.choice(n_total, size=n_usuarios, replace=False)] = True
 
     partes = []
-    arquivo = pq.ParquetFile(origem / "avaliacoes.parquet")
-    for g in range(arquivo.num_row_groups):
-        t = arquivo.read_row_group(g).to_pandas()
-        partes.append(t[escolhidos[t["u"].to_numpy()]])
+    with pq.ParquetFile(origem / "avaliacoes.parquet") as arquivo:
+        for g in range(arquivo.num_row_groups):
+            t = arquivo.read_row_group(g).to_pandas()
+            partes.append(t[escolhidos[t["u"].to_numpy()]])
     av = pd.concat(partes, ignore_index=True)
 
     contagem = av["i"].value_counts()

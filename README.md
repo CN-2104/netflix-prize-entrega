@@ -15,11 +15,13 @@ Esta entrega é a primeira fase: os **cinco métodos clássicos** (item-KNN, EAS
 | Ordem | Notebook | O que faz |
 |---|---|---|
 | 1 | [`notebooks/dados_preparacao_e_divisao.ipynb`](notebooks/dados_preparacao_e_divisao.ipynb) | baixa o conjunto do Kaggle, confere, converte para Parquet e divide em treino, validação e teste. Autocontido. ~5 min, ~6 GB de RAM e ~6 GB de disco |
-| 2 | [`notebooks/relatorio_final.ipynb`](notebooks/relatorio_final.ipynb) | o relatório: dados, os cinco modelos (o que são, treino, inferência e avaliação) e a comparação. Carrega os modelos já treinados em GPU, sem retreinar |
+| 2 | [`notebooks/relatorio_final.ipynb`](notebooks/relatorio_final.ipynb) | o relatório: dados, os cinco modelos (o que são, treino, inferência e avaliação) e a comparação. Os modelos foram treinados em GPU; o relatório só os carrega e roda a inferência na CPU (não precisa de GPU), sem retreinar. ~3–5 min em CPU, ~6–8 GB de RAM e ~1,6 GB de download |
 
-A licença do Netflix Prize proíbe redistribuir os dados, por isso o notebook 1 precisa ser executado antes: ele deixa em `data/processed/completo/` tudo o que o relatório lê. Os modelos treinados ficam no dataset público do Kaggle [`cn2104/netflix-completo-modelos`](https://www.kaggle.com/datasets/cn2104/netflix-completo-modelos), e o relatório baixa sozinho os que faltarem.
+A licença do Netflix Prize proíbe redistribuir os dados, por isso o notebook 1 precisa ser executado antes: ele deixa em `data/processed/completo/` tudo o que o relatório lê. Os modelos treinados ficam no dataset público do Kaggle [`cn2104/netflix-completo-modelos`](https://www.kaggle.com/datasets/cn2104/netflix-completo-modelos), e o relatório baixa sozinho os que faltarem. Ao fim dos dois notebooks, o uso total de disco fica em torno de **9 GB** (~2,1 GB em `data/raw/`, ~2,8 GB em `data/processed/` com os checkpoints e ~3,8 GB no cache do `kagglehub` em `~/.cache/kagglehub/`, que pode ser apagado depois).
 
 ## Como rodar
+
+Linux / macOS:
 
 ```bash
 git clone https://github.com/CN-2104/netflix-prize-entrega.git
@@ -27,10 +29,24 @@ cd netflix-prize-entrega
 python3 -m venv .venv
 source .venv/bin/activate
 python -m pip install -r requirements.txt
-python -m jupyter lab notebooks/
+python -m jupyter lab
 ```
 
-Use Python 3.11 ou superior. Abra e execute os notebooks na ordem da tabela. O Kaggle pode pedir login para o download: veja a seção A.1 do notebook 1.
+Windows (PowerShell):
+
+```powershell
+git clone https://github.com/CN-2104/netflix-prize-entrega.git
+cd netflix-prize-entrega
+python -m venv .venv
+Set-ExecutionPolicy -Scope Process Bypass   # só nesta sessão; libera o Activate.ps1
+.\.venv\Scripts\Activate.ps1
+python -m pip install -r requirements.txt
+python -m jupyter lab
+```
+
+*(Se preferir não ativar o ambiente no Windows, troque `python` por `.\.venv\Scripts\python.exe` nos dois últimos comandos.)*
+
+Use Python 3.11 ou superior. Inicie o Jupyter na raiz do repositório (para que as figuras em `docs/figuras/` apareçam no relatório), abra os notebooks em `notebooks/` e execute-os na ordem da tabela. O Kaggle pode pedir login para o download: veja a seção A.1 do notebook 1.
 
 ## Organização
 
